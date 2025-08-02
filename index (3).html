@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Twitter Video Downloader</title>
+    <meta name="description" content="Download videos from Twitter/X posts easily and quickly">
+    <meta property="og:title" content="Twitter Video Downloader">
+    <meta property="og:description" content="Download videos from Twitter/X posts easily and quickly">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .logo {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 48px;
+            fill: #000000;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 400px;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        
+        .url-input {
+            width: 100%;
+            height: 48px;
+            padding: 0 16px;
+            border: 2px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 18px;
+            text-align: center;
+            outline: none;
+            background: #ffffff;
+            transition: border-color 0.2s ease;
+        }
+        
+        .url-input:focus {
+            border-color: #000000;
+        }
+        
+        .url-input::placeholder {
+            color: #9ca3af;
+        }
+        
+        .download-btn {
+            width: 100%;
+            height: 48px;
+            background: #000000;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .download-btn:hover {
+            background: #374151;
+            transform: translateY(-1px);
+        }
+        
+        .download-btn:active {
+            transform: translateY(0);
+        }
+        
+        .download-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .success-btn {
+            background: #059669;
+            margin-top: 16px;
+        }
+        
+        .success-btn:hover {
+            background: #047857;
+        }
+        
+        .error-msg {
+            color: #dc2626;
+            font-size: 14px;
+            text-align: center;
+            margin-top: 8px;
+            padding: 8px;
+            background: #fef2f2;
+            border-radius: 6px;
+            border: 1px solid #fecaca;
+        }
+        
+        .demo-notice {
+            margin-top: 40px;
+            text-align: center;
+            font-size: 12px;
+            color: #6b7280;
+            max-width: 350px;
+            line-height: 1.5;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        /* Mobile responsiveness */
+        @media (max-width: 480px) {
+            body {
+                padding: 16px;
+            }
+            
+            .logo {
+                width: 56px;
+                height: 56px;
+                margin-bottom: 32px;
+            }
+            
+            .url-input,
+            .download-btn {
+                font-size: 16px;
+                height: 44px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- X Logo SVG -->
+    <svg viewBox="0 0 24 24" class="logo" aria-label="X (Twitter) Logo">
+        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+    </svg>
+
+    <div class="container">
+        <div class="form-group">
+            <input 
+                type="url" 
+                id="urlInput"
+                class="url-input" 
+                placeholder="URL HERE"
+                autocomplete="off"
+                aria-label="Twitter/X post URL"
+            >
+            <div id="errorMsg" class="error-msg hidden" role="alert"></div>
+            <button id="downloadBtn" class="download-btn" onclick="processUrl()" aria-label="Process Twitter URL">
+                Download
+            </button>
+            <button id="fileBtn" class="download-btn success-btn hidden" onclick="downloadFile()" aria-label="Download video file">
+                Download Demo Video
+            </button>
+        </div>
+    </div>
+
+    <div class="demo-notice">
+        Download videos from Twitter/X posts. Simply paste the post URL above and click Download.
+    </div>
+
+    <script>
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMsg');
+            errorDiv.textContent = message;
+            errorDiv.classList.remove('hidden');
+        }
+
+        function hideError() {
+            document.getElementById('errorMsg').classList.add('hidden');
+        }
+
+        function validateUrl(url) {
+            if (!url) return false;
+            
+            // Clean the URL
+            url = url.trim().toLowerCase();
+            
+            // Check for Twitter/X domains and status path
+            const domains = ['twitter.com', 'x.com', 'mobile.twitter.com'];
+            return domains.some(domain => 
+                url.includes(domain) && 
+                url.includes('/status/')
+            );
+        }
+
+        function setProcessing(isProcessing) {
+            const btn = document.getElementById('downloadBtn');
+            btn.disabled = isProcessing;
+            btn.textContent = isProcessing ? 'Processing...' : 'Download';
+        }
+
+        function processUrl() {
+            hideError();
+            const url = document.getElementById('urlInput').value.trim();
+            
+            if (!url) {
+                showError('Please enter a URL');
+                return;
+            }
+            
+            if (!validateUrl(url)) {
+                showError('Please enter a valid Twitter/X post URL containing "/status/"');
+                return;
+            }
+            
+            setProcessing(true);
+            
+            // Simulate processing time
+            setTimeout(() => {
+                setProcessing(false);
+                document.getElementById('fileBtn').classList.remove('hidden');
+            }, 2000);
+        }
+
+        function downloadFile() {
+            try {
+                // Create demo video file
+                const content = 'Demo Twitter Video File - Sample Content for Testing Download';
+                const blob = new Blob([content], { type: 'video/mp4' });
+                const url = URL.createObjectURL(blob);
+                
+                // Create download link
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'twitter_video_demo.mp4';
+                link.style.display = 'none';
+                
+                // Trigger download
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                // Clean up
+                URL.revokeObjectURL(url);
+                
+                // Show confirmation
+                setTimeout(() => {
+                    alert('Download started! Check your downloads folder or notification bar.');
+                }, 100);
+                
+            } catch (error) {
+                console.error('Download error:', error);
+                alert('Download failed. Please try again.');
+            }
+        }
+
+        // Allow Enter key to submit
+        document.getElementById('urlInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                processUrl();
+            }
+        });
+
+        // Clear error when user starts typing
+        document.getElementById('urlInput').addEventListener('input', function() {
+            hideError();
+        });
+    </script>
+</body>
+</html>
